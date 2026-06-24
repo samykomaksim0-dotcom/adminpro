@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdminPro</title>
+<style>
+  :root{
+    --bg:#0f1320; --panel:#171c2e; --panel2:#1d2336; --border:#2a3150;
+    --text:#e8ecf7; --muted:#8a93b3; --accent:#4f7cff; --accent2:#7c5cff;
+    --green:#2ecc71; --red:#ff5c5c; --yellow:#ffb84f;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);}
+  a{color:inherit;}
+  /* LOGIN */
+  #login-screen{height:100vh;display:flex;align-items:center;justify-content:center;}
+  .login-box{background:var(--panel);padding:36px 40px;border-radius:16px;width:360px;border:1px solid var(--border);}
+  .login-box h1{margin:0 0 4px;font-size:24px;}
+  .login-box p{color:var(--muted);margin:0 0 24px;font-size:13px;}
+  .login-box label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;margin-top:14px;}
+  .login-box input, select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:14px;}
+  .btn{margin-top:22px;width:100%;padding:11px;border:none;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:600;cursor:pointer;font-size:14px;}
+  .btn:hover{opacity:.9;}
+  .role-options{display:flex;gap:8px;margin-top:8px;}
+  .role-opt{flex:1;padding:10px;border:1px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;font-size:12px;color:var(--muted);}
+  .role-opt.active{border-color:var(--accent);color:var(--text);background:rgba(79,124,255,.12);}
+
+  /* APP LAYOUT */
+  #app{display:none;min-height:100vh;}
+  .layout{display:flex;min-height:100vh;}
+  .sidebar{width:220px;background:var(--panel);border-right:1px solid var(--border);padding:20px 14px;flex-shrink:0;}
+  .sidebar .logo{font-weight:700;font-size:18px;margin-bottom:24px;padding:0 6px;}
+  .sidebar .logo span{color:var(--accent);}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;color:var(--muted);cursor:pointer;font-size:14px;margin-bottom:4px;}
+  .nav-item:hover{background:var(--panel2);color:var(--text);}
+  .nav-item.active{background:rgba(79,124,255,.15);color:var(--text);}
+  .main{flex:1;display:flex;flex-direction:column;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 26px;border-bottom:1px solid var(--border);background:var(--panel);}
+  .topbar .who{font-size:13px;color:var(--muted);}
+  .topbar .who b{color:var(--text);}
+  .period-switch{display:flex;background:var(--panel2);border-radius:8px;overflow:hidden;border:1px solid var(--border);}
+  .period-switch button{background:none;border:none;color:var(--muted);padding:7px 14px;font-size:12px;cursor:pointer;}
+  .period-switch button.active{background:var(--accent);color:#fff;}
+  .logout{font-size:12px;color:var(--muted);cursor:pointer;}
+  .content{padding:24px;flex:1;overflow-y:auto;}
+  h2.page-title{margin:0 0 18px;font-size:20px;}
+
+  .grid{display:grid;gap:16px;}
+  .grid-4{grid-template-columns:repeat(4,1fr);}
+  .grid-2{grid-template-columns:repeat(2,1fr);}
+  @media(max-width:900px){.grid-4{grid-template-columns:repeat(2,1fr);} .grid-2{grid-template-columns:1fr;}}
+
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;}
+  .metric .label{font-size:12px;color:var(--muted);margin-bottom:8px;}
+  .metric .value{font-size:26px;font-weight:700;}
+  .metric .sub{font-size:12px;margin-top:6px;}
+  .ok{color:var(--green);} .bad{color:var(--red);} .warn{color:var(--yellow);}
+
+  .progress{height:8px;background:var(--panel2);border-radius:6px;overflow:hidden;margin-top:8px;}
+  .progress > div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--border);}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;}
+  tr:hover td{background:rgba(255,255,255,.02);}
+  .pill{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;display:inline-block;}
+  .pill.green{background:rgba(46,204,113,.15);color:var(--green);}
+  .pill.red{background:rgba(255,92,92,.15);color:var(--red);}
+  .pill.yellow{background:rgba(255,184,79,.15);color:var(--yellow);}
+  .pill.blue{background:rgba(79,124,255,.15);color:var(--accent);}
+
+  .section-title{font-size:15px;font-weight:600;margin:28px 0 12px;}
+  .card.alert{border-color:rgba(255,92,92,.4);background:rgba(255,92,92,.06);margin-bottom:10px;}
+  .card.alert b{color:var(--red);}
+
+  .module-card{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;background:var(--panel2);}
+  .module-card.locked{opacity:.45;}
+  .module-num{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;}
+  .module-card.locked .module-num{background:#444b66;}
+  .module-info{flex:1;}
+  .module-info .t{font-weight:600;font-size:14px;}
+  .module-info .d{font-size:12px;color:var(--muted);margin-top:2px;}
+
+  .tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);margin-bottom:18px;}
+  .tab{padding:9px 16px;cursor:pointer;color:var(--muted);font-size:13px;border-bottom:2px solid transparent;}
+  .tab.active{color:var(--text);border-color:var(--accent);}
+
+  .form-row{margin-bottom:12px;}
+  .form-row label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;}
+  .form-row input, .form-row select{width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:13px;}
+  .inline-form{display:grid;grid-template-columns:repeat(5,1fr) auto;gap:10px;align-items:end;background:var(--panel2);padding:16px;border-radius:10px;margin-bottom:20px;}
+  @media(max-width:1100px){.inline-form{grid-template-columns:repeat(2,1fr);}}
+  .btn-small{padding:9px 14px;border:none;border-radius:7px;background:var(--accent);color:#fff;cursor:pointer;font-size:13px;font-weight:600;white-space:nowrap;}
+
+  .quiz-q{background:var(--panel2);border-radius:10px;padding:18px;margin-bottom:14px;border:1px solid var(--border);}
+  .quiz-q .qtext{font-weight:600;margin-bottom:12px;}
+  .quiz-opt{display:block;padding:9px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer;font-size:13px;}
+  .quiz-opt:hover{border-color:var(--accent);}
+  .quiz-opt.selected{border-color:var(--accent);background:rgba(79,124,255,.12);}
+  .quiz-opt.correct{border-color:var(--green);background:rgba(46,204,113,.12);}
+  .quiz-opt.incorrect{border-color:var(--red);background:rgba(255,92,92,.12);}
+
+  .result-screen{text-align:center;padding:40px 20px;}
+  .result-score{font-size:56px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .result-grade{font-size:18px;color:var(--muted);margin-top:6px;}
+  .result-feedback{max-width:480px;margin:20px auto;font-size:14px;color:var(--text);background:var(--panel2);padding:16px;border-radius:10px;}
+  .hidden{display:none !important;}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:30px;}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#062;padding:12px 18px;border-radius:8px;font-size:13px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:999;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-box">
+    <h1>Admin<span style="color:#4f7cff">Pro</span></h1>
+    <p>Платформа управления и обучения администраторов клиник</p>
+    <label>Email</label>
+    <input id="login-email" type="email" placeholder="ivan@clinic.kz" value="ivan@clinic.kz">
+    <label>Пароль</label>
+    <input id="login-pass" type="password" placeholder="••••••••" value="123456">
+    <label>Войти как</label>
+    <div class="role-options">
+      <div class="role-opt active" data-role="manager">Руководитель</div>
+      <div class="role-opt" data-role="senior">Ст. админ</div>
+      <div class="role-opt" data-role="admin">Администратор</div>
+    </div>
+    <button class="btn" id="login-btn">Войти</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="layout">
+    <div class="sidebar">
+      <div class="logo">Admin<span>Pro</span></div>
+      <div class="nav-item" data-page="dashboard">📊 Дашборд</div>
+      <div class="nav-item" data-page="calls">📞 Обзвоны</div>
+      <div class="nav-item" data-page="rating">🏆 Рейтинг</div>
+      <div class="nav-item" data-page="courses">🎓 Курсы</div>
+      <div class="nav-item" data-page="test">📝 Тестирование</div>
+      <div class="nav-item" data-page="cert">✅ Аттестация</div>
+      <div class="nav-item" data-page="kpi">💰 KPI и бонусы</div>
+      <div class="nav-item nav-manager" data-page="materials">📁 Материалы</div>
+      <div class="nav-item nav-manager" data-page="staff">👥 Персонал</div>
+      <div class="nav-item nav-manager" data-page="analytics">📈 Аналитика</div>
+    </div>
+    <div class="main">
+      <div class="topbar">
+        <div class="who">Вы вошли как <b id="who-name"></b> · <span id="who-role"></span></div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <div class="period-switch" id="period-switch">
+            <button data-period="day" class="active">День</button>
+            <button data-period="week">Неделя</button>
+            <button data-period="month">Месяц</button>
+          </div>
+          <div class="logout" id="logout-btn">Выйти</div>
+        </div>
+      </div>
+      <div class="content" id="content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== DATA LAYER (localStorage) ===================== */
+const DB_KEY = 'adminpro_db_v1';
+
+function seedDB(){
+  return {
+    clinics: ['Клиника №1 — Алматы', 'Клиника №2 — Астана', 'Клиника №3 — Шымкент'],
+    staff: [
+      {id:1, name:'Айгерим Сатова', email:'aigerim@clinic.kz', clinic:'Клиника №1 — Алматы', role:'admin', progress:100, kpi:8.6, certStatus:'Сдала', status:'активна'},
+      {id:2, name:'Нурлан Беков', email:'nurlan@clinic.kz', clinic:'Клиника №2 — Астана', role:'admin', progress:83, kpi:7.2, certStatus:'Назначена', status:'активна'},
+      {id:3, name:'Дана Сулейменова', email:'dana@clinic.kz', clinic:'Клиника №1 — Алматы', role:'senior', progress:100, kpi:9.1, certStatus:'Сдала', status:'активна'},
+      {id:4, name:'Ержан Қасымов', email:'erzhan@clinic.kz', clinic:'Клиника №3 — Шымкент', role:'admin', progress:50, kpi:5.4, certStatus:'Не явился', status:'на контроле'},
+      {id:5, name:'Гульнара Омарова', email:'gulnara@clinic.kz', clinic:'Клиника №2 — Астана', role:'admin', progress:67, kpi:6.8, certStatus:'Назначена', status:'активна'},
+      {id:6, name:'Ivan Petrov', email:'ivan@clinic.kz', clinic:'Клиника №1 — Алматы', role:'manager', progress:100, kpi:9.5, certStatus:'Сдал', status:'активна'},
+    ],
+    calls: [
+      {time:'09:14', admin:'Айгерим Сатова', clinic:'Клиника №1 — Алматы', type:'Входящий', duration:'3:12', result:'Запись', score:10},
+      {time:'09:48', admin:'Нурлан Беков', clinic:'Клиника №2 — Астана', type:'Исходящий', duration:'1:50', result:'Перезвонят', score:5},
+      {time:'10:05', admin:'Дана Сулейменова', clinic:'Клиника №1 — Алматы', type:'Входящий', duration:'2:40', result:'Запись', score:10},
+      {time:'10:32', admin:'Ержан Қасымов', clinic:'Клиника №3 — Шымкент', type:'Входящий', duration:'5:01', result:'Пропущен', score:0},
+      {time:'11:10', admin:'Гульнара Омарова', clinic:'Клиника №2 — Астана', type:'Исходящий', duration:'2:05', result:'Запись', score:10},
+    ],
+    materials: [
+      {name:'Скрипт входящего звонка', type:'PDF', module:'Модуль 2', date:'2026-05-10', size:'1.2 МБ', status:'доступен'},
+      {name:'Должностная инструкция администратора', type:'DOCX', module:'Модуль 1', date:'2026-04-02', size:'0.4 МБ', status:'доступен'},
+      {name:'Видео: Работа с кассой', type:'MP4', module:'Модуль 4', date:'2026-05-22', size:'214 МБ', status:'доступен'},
+      {name:'Запись образцового звонка', type:'MP3', module:'Инфобаза', date:'2026-06-01', size:'8.1 МБ', status:'черновик'},
+    ],
+    modules: [
+      {n:1, title:'Введение. Роль администратора', fmt:'Видео 12 мин + тест', status:'завершён', score:9},
+      {n:2, title:'Стандарты телефонных переговоров', fmt:'Видео 18 мин + аудио 6 мин + тест', status:'завершён', score:8},
+      {n:3, title:'Работа с пациентами: сервис и этика', fmt:'Видео 22 мин + документы + кейсы', status:'в процессе', score:null},
+      {n:4, title:'Кассовая дисциплина и оплата', fmt:'Видео 15 мин + инструкции + тест', status:'не начат', score:null},
+      {n:5, title:'Медицинская документация и МИС', fmt:'Видео 20 мин + практика', status:'не начат', score:null},
+      {n:6, title:'Нестандартные ситуации и конфликты', fmt:'Видео 14 мин + ролевые кейсы + тест', status:'не начат', score:null},
+    ],
+    questions: [
+      {q:'В течение скольких гудков нужно ответить на входящий звонок?', opts:['1 гудка','3 гудков','6 гудков','Не регламентировано'], a:1},
+      {q:'Сколько вариантов времени нужно предложить пациенту при записи?', opts:['1','2','3','Любое количество'], a:1},
+      {q:'Каким должно быть расхождение по кассе?', opts:['0','до 500 ₸','до 1%','Не критично'], a:0},
+      {q:'За сколько минут до смены нужно прийти администратору?', opts:['Можно к началу','5 минут','15 минут','30 минут'], a:2},
+      {q:'Что нужно сделать при конфликте с пациентом?', opts:['Спорить и доказывать','Выслушать, не спорить, эскалировать','Игнорировать','Сразу звать охрану'], a:1},
+    ],
+    certifications: [
+      {name:'Айгерим Сатова', clinic:'Клиника №1', date:'2026-03-15', status:'Сдала', score:9.1, comps:{scripts:9,cash:9,ethics:8,conflict:9}},
+      {name:'Нурлан Беков', clinic:'Клиника №2', date:'2026-07-01', status:'Назначена', score:null, comps:null},
+      {name:'Ержан Қасымов', clinic:'Клиника №3', date:'2026-02-20', status:'Не явился', score:null, comps:null},
+    ],
+    period: 'day',
+  };
+}
+
+function loadDB(){
+  let raw = localStorage.getItem(DB_KEY);
+  if(!raw){ const seeded = seedDB(); localStorage.setItem(DB_KEY, JSON.stringify(seeded)); return seeded; }
+  try{ return JSON.parse(raw); } catch(e){ const seeded = seedDB(); localStorage.setItem(DB_KEY, JSON.stringify(seeded)); return seeded; }
+}
+function saveDB(){ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }
+
+let DB = loadDB();
+let session = { name:null, role:null, page:'dashboard' };
+
+/* ===================== LOGIN ===================== */
+let selectedRole = 'manager';
+document.querySelectorAll('.role-opt').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    document.querySelectorAll('.role-opt').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active');
+    selectedRole = el.dataset.role;
+  });
+});
+
+document.getElementById('login-btn').addEventListener('click', ()=>{
+  const email = document.getElementById('login-email').value.trim() || 'ivan@clinic.kz';
+  const nameGuess = email.split('@')[0];
+  const roleNames = {manager:'Ivan Petrov (Руководитель)', senior:'Дана Сулейменова (Ст. администратор)', admin:'Айгерим Сатова (Администратор)'};
+  session.name = roleNames[selectedRole];
+  session.role = selectedRole;
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('who-name').textContent = session.name;
+  document.getElementById('who-role').textContent = {manager:'Руководитель',senior:'Старший администратор',admin:'Администратор'}[selectedRole];
+  applyRoleVisibility();
+  navigate('dashboard');
+});
+
+document.getElementById('logout-btn').addEventListener('click', ()=>{
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+});
+
+function applyRoleVisibility(){
+  const managerOnly = document.querySelectorAll('.nav-manager');
+  managerOnly.forEach(el=> el.style.display = (session.role==='manager') ? 'flex' : 'none');
+}
+
+/* ===================== NAV ===================== */
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click', ()=> navigate(el.dataset.page));
+});
+document.querySelectorAll('#period-switch button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#period-switch button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    DB.period = btn.dataset.period;
+    renderPage();
+  });
+});
+
+function navigate(page){
+  session.page = page;
+  document.querySelectorAll('.nav-item').forEach(el=> el.classList.toggle('active', el.dataset.page===page));
+  renderPage();
+}
+
+function renderPage(){
+  const c = document.getElementById('content');
+  const renderers = {
+    dashboard: renderDashboard, calls: renderCalls, rating: renderRating,
+    courses: renderCourses, test: renderTest, cert: renderCert,
+    kpi: renderKpi, materials: renderMaterials, staff: renderStaff, analytics: renderAnalytics
+  };
+  c.innerHTML = '';
+  (renderers[session.page] || renderDashboard)(c);
+}
+
+function periodLabel(){ return {day:'день', week:'неделю', month:'месяц'}[DB.period]; }
+function periodMultiplier(){ return {day:1, week:6, month:24}[DB.period]; }
+
+/* ===================== DASHBOARD ===================== */
+function renderDashboard(c){
+  const m = periodMultiplier();
+  const callsFact = 312*m, callsPlan = 330*m;
+  const conv = 64;
+  const respTime = 1.8;
+  const trainDone = DB.staff.filter(s=>s.progress===100).length;
+
+  c.innerHTML = `
+    <h2 class="page-title">Дашборд — за ${periodLabel()}</h2>
+    <div class="grid grid-4">
+      ${metricCard('Звонки', `${callsFact}/${callsPlan}`, callsFact>=callsPlan?'ok':'warn', `${Math.round(callsFact/callsPlan*100)}% от плана`)}
+      ${metricCard('Конверсия в запись', conv+'%', conv>=60?'ok':'bad', 'Цель ≥ 60%')}
+      ${metricCard('Среднее время ответа', respTime+' мин', respTime<=2?'ok':'bad', 'Норма ≤ 2 мин')}
+      ${metricCard('Обучение персонала', `${trainDone}/${DB.staff.length}`, 'ok', 'завершили курс')}
+    </div>
+
+    <div class="section-title">Рейтинг администраторов</div>
+    <div class="card">${ratingTable(5)}</div>
+
+    <div class="grid grid-2" style="margin-top:20px;">
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">Чек-лист задач дня</div>
+        ${checklistItem('Утренний прозвон', true)}
+        ${checklistItem('Напоминания пациентам', true)}
+        ${checklistItem('Вечерний прозвон', false)}
+        ${checklistItem('Отчёт за смену', false)}
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">Требуют внимания</div>
+        <div class="card alert"><b>Ержан Қасымов</b> — пропущено 7 звонков сегодня (норма ≤5)</div>
+        <div class="card alert" style="margin-bottom:0;"><b>Клиника №3</b> — конверсия 48% (ниже цели 60%)</div>
+      </div>
+    </div>
+  `;
+}
+function metricCard(label, value, status, sub){
+  return `<div class="card metric">
+    <div class="label">${label}</div>
+    <div class="value">${value}</div>
+    <div class="sub ${status}">${sub}</div>
+  </div>`;
+}
+function checklistItem(label, done){
+  return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+    <span style="font-size:16px;">${done?'✅':'⬜'}</span>
+    <span style="font-size:13px;${done?'color:var(--muted);text-decoration:line-through;':''}">${label}</span>
+  </div>`;
+}
+
+/* ===================== RATING (shared helper) ===================== */
+function computedRating(){
+  return DB.staff.filter(s=>s.role!=='manager').map(s=>{
+    const calls = 40 + Math.round(s.kpi*8);
+    const conv = Math.round(40+s.kpi*5);
+    const bonus = bonusFor(s.kpi);
+    return {...s, calls, conv, bonus};
+  }).sort((a,b)=> b.kpi - a.kpi);
+}
+function bonusFor(kpi){
+  if(kpi<5) return 0;
+  if(kpi<7) return 1000;
+  if(kpi<8) return 2500;
+  if(kpi<9) return 3500;
+  return 4200;
+}
+function ratingTable(limit){
+  const rows = computedRating().slice(0, limit||100);
+  return `<table><thead><tr>
+    <th>#</th><th>Администратор</th><th>Клиника</th><th>Звонки</th><th>Конверсия</th><th>KPI</th><th>Бонус</th>
+  </tr></thead><tbody>
+  ${rows.map((s,i)=>`<tr>
+    <td>${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</td>
+    <td>${s.name}</td>
+    <td>${s.clinic}</td>
+    <td>${s.calls}</td>
+    <td>${s.conv}%</td>
+    <td>${s.kpi.toFixed(1)}</td>
+    <td>${s.bonus.toLocaleString('ru-RU')} ₸</td>
+  </tr>`).join('')}
+  </tbody></table>`;
+}
+
+/* ===================== CALLS ===================== */
+function renderCalls(c){
+  const m = periodMultiplier();
+  c.innerHTML = `
+    <h2 class="page-title">Обзвоны — за ${periodLabel()}</h2>
+    <div class="grid grid-4">
+      ${metricCard('Входящие', `${280*m}/${300*m}`, 'ok', 'факт / план')}
+      ${metricCard('Исходящие', `${190*m}/${220*m}`, 'warn', 'факт / план')}
+      ${metricCard('Пропущенные', `${3*m}`, 3*m<=5*m?'ok':'bad', 'норма ≤ '+(5*m))}
+      ${metricCard('Средняя длительность', '3:42', 'ok', 'норма ≤ 4 мин')}
+    </div>
+
+    <div class="section-title">Плановые задания по обзвону</div>
+    <div class="grid grid-2" style="grid-template-columns:repeat(3,1fr);">
+      ${taskCard('Утренний прозвон', 'до 11:00', 50, 50, 'выполнено')}
+      ${taskCard('Напоминания пациентам', 'до 16:00', 200, 142, 'в процессе')}
+      ${taskCard('Вечерний прозвон', 'с 17:00', 80, 0, 'ожидается')}
+    </div>
+
+    <div class="section-title">Внести звонок вручную</div>
+    <div class="inline-form">
+      <div><label style="font-size:11px;color:var(--muted);">Администратор</label>
+        <select id="cf-admin">${DB.staff.filter(s=>s.role!=='manager').map(s=>`<option>${s.name}</option>`).join('')}</select></div>
+      <div><label style="font-size:11px;color:var(--muted);">Тип</label>
+        <select id="cf-type"><option>Входящий</option><option>Исходящий</option></select></div>
+      <div><label style="font-size:11px;color:var(--muted);">Длительность</label>
+        <input id="cf-dur" placeholder="2:30"></div>
+      <div><label style="font-size:11px;color:var(--muted);">Результат</label>
+        <select id="cf-res"><option>Запись</option><option>Перезвонят</option><option>Пропущен</option></select></div>
+      <div><label style="font-size:11px;color:var(--muted);">Примечание</label>
+        <input id="cf-note" placeholder="(опционально)"></div>
+      <button class="btn-small" id="cf-add">+ Добавить</button>
+    </div>
+
+    <div class="section-title">Журнал звонков</div>
+    <div class="card" style="padding:0;">
+      <table>
+        <thead><tr><th>Время</th><th>Администратор</th><th>Клиника</th><th>Тип</th><th>Длительность</th><th>Результат</th><th>Баллы</th></tr></thead>
+        <tbody id="calls-tbody">${callsRows()}</tbody>
+      </table>
+    </div>
+  `;
+  document.getElementById('cf-add').addEventListener('click', ()=>{
+    const admin = document.getElementById('cf-admin').value;
+    const type = document.getElementById('cf-type').value;
+    const dur = document.getElementById('cf-dur').value || '0:00';
+    const result = document.getElementById('cf-res').value;
+    const staffMember = DB.staff.find(s=>s.name===admin);
+    const score = result==='Запись'?10:result==='Перезвонят'?5:0;
+    const now = new Date();
+    DB.calls.unshift({time:now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0'),
+      admin, clinic: staffMember?staffMember.clinic:'-', type, duration:dur, result, score});
+    saveDB();
+    document.getElementById('calls-tbody').innerHTML = callsRows();
+    document.getElementById('cf-dur').value='';
+    showToast('Звонок добавлен');
+  });
+}
+function taskCard(title, deadline, plan, done, status){
+  const pct = Math.min(100, Math.round(done/plan*100));
+  const pillClass = status==='выполнено'?'green':status==='в процессе'?'yellow':'blue';
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-weight:600;font-size:14px;">${title}</div>
+      <span class="pill ${pillClass}">${status}</span>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px;">${deadline} · норма ${plan}</div>
+    <div class="progress"><div style="width:${pct}%"></div></div>
+    <div style="font-size:12px;margin-top:6px;">${done} / ${plan}</div>
+  </div>`;
+}
+function callsRows(){
+  return DB.calls.map(call=>{
+    const pillClass = call.result==='Запись'?'green':call.result==='Перезвонят'?'yellow':'red';
+    return `<tr><td>${call.time}</td><td>${call.admin}</td><td>${call.clinic}</td><td>${call.type}</td><td>${call.duration}</td>
+    <td><span class="pill ${pillClass}">${call.result}</span></td><td>${call.score}</td></tr>`;
+  }).join('');
+}
+
+/* ===================== RATING PAGE ===================== */
+function renderRating(c){
+  c.innerHTML = `
+    <h2 class="page-title">Рейтинг — за ${periodLabel()}</h2>
+    <div class="card">${ratingTable()}</div>
+    <div class="section-title">Слабые точки</div>
+    <div class="card alert"><b>Ержан Қасымов</b> (Клиника №3) — низкий KPI (5.4), просрочена аттестация. Рекомендация: назначить повторное обучение.</div>
+    <div class="card alert" style="margin-bottom:0;"><b>Нурлан Беков</b> (Клиника №2) — конверсия ниже целевой. Рекомендация: повторить модуль 2 (стандарты переговоров).</div>
+    <div class="section-title">Бонусный фонд</div>
+    <div class="card">
+      <div class="metric"><div class="label">Начислено за ${periodLabel()}</div><div class="value">${computedRating().reduce((a,s)=>a+s.bonus,0).toLocaleString('ru-RU')} ₸</div></div>
+      <div class="progress"><div style="width:72%"></div></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;">72% от планового фонда · выплата 1 числа следующего месяца</div>
+    </div>
+  `;
+}
+
+/* ===================== COURSES ===================== */
+let coursesTab = 'modules';
+function renderCourses(c){
+  c.innerHTML = `
+    <h2 class="page-title">Курсы (Обучение)</h2>
+    <div class="tabs">
+      <div class="tab ${coursesTab==='modules'?'active':''}" data-tab="modules">Учебные модули</div>
+      <div class="tab ${coursesTab==='infobase'?'active':''}" data-tab="infobase">Инфобаза</div>
+      <div class="tab ${coursesTab==='standards'?'active':''}" data-tab="standards">Стандарты работы</div>
+    </div>
+    <div id="courses-body"></div>
+  `;
+  c.querySelectorAll('.tab').forEach(t=> t.addEventListener('click', ()=>{ coursesTab=t.dataset.tab; renderCourses(c); }));
+  const body = document.getElementById('courses-body');
+  if(coursesTab==='modules') body.innerHTML = modulesHtml();
+  if(coursesTab==='infobase') body.innerHTML = infobaseHtml();
+  if(coursesTab==='standards') body.innerHTML = standardsHtml();
+}
+function modulesHtml(){
+  return DB.modules.map(mod=>{
+    const locked = mod.status==='не начат' && mod.n>1 && DB.modules[mod.n-2].status!=='завершён';
+    const pct = mod.status==='завершён'?100: mod.status==='в процессе'?40:0;
+    return `<div class="module-card ${locked?'locked':''}">
+      <div class="module-num">${mod.n}</div>
+      <div class="module-info">
+        <div class="t">${mod.title}</div>
+        <div class="d">${mod.fmt}</div>
+        <div class="progress" style="margin-top:8px;"><div style="width:${pct}%"></div></div>
+      </div>
+      <div>
+        ${mod.status==='завершён'?`<span class="pill green">Завершён · ${mod.score}/10</span>`:
+          mod.status==='в процессе'?`<span class="pill yellow">В процессе</span>`:`<span class="pill blue">Не начат</span>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+function infobaseHtml(){
+  return `<div class="card" style="padding:0;"><table><thead><tr><th>Название</th><th>Тип</th><th>Обновлено</th><th></th></tr></thead><tbody>
+  ${DB.materials.filter(m=>m.status==='доступен').map(m=>`<tr><td>${m.name}</td><td>${m.type}</td><td>${m.date}</td>
+  <td><button class="btn-small">Открыть</button></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+function standardsHtml(){
+  const standards = [
+    ['Ответ на входящий звонок','Критично','В течение 3 гудков. Приветствие по скрипту.'],
+    ['Запись пациента','Важно','2 варианта времени. Внесение в МИС ≤ 2 мин.'],
+    ['Кассовая дисциплина','Критично','Чек за каждую операцию. Z-отчёт. Расхождение = 0.'],
+    ['Открытие / закрытие смены','Важно','Приход за 15 мин. Чек-лист. Отчёт до 18:30.'],
+    ['Внешний вид','Обязательно','Халат, бейдж, аккуратный вид.'],
+    ['Работа с конфликтами','Важно','Выслушать, не спорить, эскалировать, фиксировать.'],
+  ];
+  return `<div class="card" style="padding:0;"><table><thead><tr><th>Стандарт</th><th>Приоритет</th><th>Описание</th></tr></thead><tbody>
+  ${standards.map(s=>`<tr><td>${s[0]}</td><td><span class="pill ${s[1]==='Критично'?'red':s[1]==='Важно'?'yellow':'blue'}">${s[1]}</span></td><td>${s[2]}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+/* ===================== TEST ===================== */
+let testState = { current:0, answers:[], submitted:false };
+function renderTest(c){
+  testState = { current:0, answers:new Array(DB.questions.length).fill(null), submitted:false };
+  drawTest(c);
+}
+function drawTest(c){
+  if(testState.submitted){ drawTestResult(c); return; }
+  const answeredCount = testState.answers.filter(a=>a!==null).length;
+  c.innerHTML = `
+    <h2 class="page-title">Итоговый тест</h2>
+    <div class="progress" style="height:6px;margin-bottom:18px;"><div style="width:${answeredCount/DB.questions.length*100}%"></div></div>
+    <div id="quiz-list"></div>
+    <button class="btn-small" id="quiz-submit" style="margin-top:10px;">Отправить тест</button>
+  `;
+  const list = document.getElementById('quiz-list');
+  list.innerHTML = DB.questions.map((q,qi)=>`
+    <div class="quiz-q">
+      <div class="qtext">${qi+1}. ${q.q}</div>
+      ${q.opts.map((o,oi)=>`<div class="quiz-opt ${testState.answers[qi]===oi?'selected':''}" data-qi="${qi}" data-oi="${oi}">${o}</div>`).join('')}
+    </div>`).join('');
+  list.querySelectorAll('.quiz-opt').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      testState.answers[+el.dataset.qi] = +el.dataset.oi;
+      drawTest(c);
+    });
+  });
+  document.getElementById('quiz-submit').addEventListener('click', ()=>{
+    testState.submitted = true;
+    drawTest(c);
+  });
+}
+function drawTestResult(c){
+  const correct = DB.questions.filter((q,i)=> testState.answers[i]===q.a).length;
+  const score = Math.round(correct/DB.questions.length*10);
+  let grade, advice;
+  if(score<=4){grade='Ниже нормы'; advice='Рекомендуем пройти курс заново и повторить все модули.';}
+  else if(score<=6){grade='Нормально'; advice='Повторите проблемные модули перед аттестацией.';}
+  else if(score<=8){grade='Хорошо'; advice='Можно записаться на аттестацию.';}
+  else {grade='Отлично'; advice='Допуск к аттестации, рекомендация как наставник.';}
+
+  c.innerHTML = `
+    <h2 class="page-title">Результат теста</h2>
+    <div class="card result-screen">
+      <div class="result-score">${score}/10</div>
+      <div class="result-grade">${grade}</div>
+      <div class="result-feedback">${advice}</div>
+      <button class="btn-small" id="retry-btn" style="margin-right:10px;">Пройти ещё раз</button>
+      <button class="btn-small" id="goto-cert" style="background:var(--green);">Перейти к аттестации</button>
+    </div>
+    <div class="section-title">Разбор ответов</div>
+    ${DB.questions.map((q,qi)=>`
+      <div class="quiz-q">
+        <div class="qtext">${qi+1}. ${q.q}</div>
+        ${q.opts.map((o,oi)=>{
+          let cls='';
+          if(oi===q.a) cls='correct';
+          else if(oi===testState.answers[qi]) cls='incorrect';
+          return `<div class="quiz-opt ${cls}">${o}</div>`;
+        }).join('')}
+      </div>`).join('')}
+  `;
+  document.getElementById('retry-btn').addEventListener('click', ()=> renderTest(c));
+  document.getElementById('goto-cert').addEventListener('click', ()=> navigate('cert'));
+}
+
+/* ===================== CERTIFICATION ===================== */
+function renderCert(c){
+  if(session.role==='admin'){
+    const my = DB.certifications[0];
+    c.innerHTML = `
+      <h2 class="page-title">Аттестация</h2>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <div><b>${my.name}</b><div style="color:var(--muted);font-size:12px;">${my.clinic} · ${my.date}</div></div>
+          <span class="pill green">${my.status}</span>
+        </div>
+        ${compBar('Знание скриптов', my.comps.scripts)}
+        ${compBar('Кассовая дисциплина', my.comps.cash)}
+        ${compBar('Медицинская этика', my.comps.ethics)}
+        ${compBar('Работа с конфликтами', my.comps.conflict)}
+        <div class="result-feedback" style="margin-left:0;margin-right:0;">Отличный результат! Рекомендуем рассмотреть повышение категории. Следующая аттестация — через 12 месяцев.</div>
+        <button class="btn-small">Скачать PDF</button>
+      </div>
+    `;
+    return;
+  }
+  c.innerHTML = `
+    <h2 class="page-title">Аттестация</h2>
+    <div class="card" style="padding:0;">
+      <table><thead><tr><th>Сотрудник</th><th>Клиника</th><th>Дата</th><th>Статус</th><th>Балл</th><th></th></tr></thead>
+      <tbody>${DB.certifications.map(cer=>`<tr>
+        <td>${cer.name}</td><td>${cer.clinic}</td><td>${cer.date}</td>
+        <td><span class="pill ${cer.status==='Сдала'||cer.status==='Сдал'?'green':cer.status==='Назначена'?'blue':'red'}">${cer.status}</span></td>
+        <td>${cer.score??'—'}</td>
+        <td>${cer.comps?'<button class="btn-small">Отчёт</button>':''}</td>
+      </tr>`).join('')}</tbody></table>
+    </div>
+  `;
+}
+function compBar(label, val){
+  return `<div style="margin-bottom:12px;">
+    <div style="display:flex;justify-content:space-between;font-size:13px;"><span>${label}</span><b>${val}/10</b></div>
+    <div class="progress"><div style="width:${val*10}%"></div></div>
+  </div>`;
+}
+
+/* ===================== KPI ===================== */
+function renderKpi(c){
+  c.innerHTML = `
+    <h2 class="page-title">KPI и бонусы</h2>
+    <div class="card" style="padding:0;margin-bottom:20px;">
+      <table><thead><tr><th>Блок</th><th>Вес</th><th>Что отслеживается</th></tr></thead><tbody>
+        <tr><td>Обзвоны и конверсия</td><td>35%</td><td>Количество звонков, конверсия, пропущенные, время ответа, план прозвонов</td></tr>
+        <tr><td>Своевременность задач</td><td>25%</td><td>Внесение в МИС, закрытие смены, сдача кассы, отчёты</td></tr>
+        <tr><td>Сервис и качество</td><td>25%</td><td>NPS пациентов, жалобы, соблюдение скрипта, внешний вид</td></tr>
+        <tr><td>Обучение и аттестация</td><td>15%</td><td>Прохождение модулей в срок, балл теста, результат аттестации</td></tr>
+      </tbody></table>
+    </div>
+    <div class="card" style="padding:0;">
+      <table><thead><tr><th>Итоговый KPI</th><th>Бонус</th></tr></thead><tbody>
+        <tr><td>1 – 4</td><td><span class="pill red">Не начисляется</span></td></tr>
+        <tr><td>5 – 6</td><td>+1 000 ₸</td></tr>
+        <tr><td>7 – 7.9</td><td>+2 500 ₸</td></tr>
+        <tr><td>8 – 8.9</td><td>+3 500 ₸</td></tr>
+        <tr><td>9 – 10</td><td><span class="pill green">+4 200 ₸</span></td></tr>
+      </tbody></table>
+    </div>
+    <div style="font-size:12px;color:var(--muted);margin-top:10px;">Выплата производится 1-го числа следующего месяца.</div>
+  `;
+}
+
+/* ===================== MATERIALS (manager only) ===================== */
+function renderMaterials(c){
+  c.innerHTML = `
+    <h2 class="page-title">Материалы</h2>
+    <div class="card" style="margin-bottom:20px;text-align:center;padding:36px;border:2px dashed var(--border);">
+      <div style="font-size:14px;color:var(--muted);">Перетащите файл сюда или</div>
+      <button class="btn-small" style="margin-top:10px;" id="upload-btn">Выбрать файл</button>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px;">PDF, DOCX, MP4, MOV, MP3, WAV, PNG, JPG · до 500 МБ</div>
+      <input type="file" id="file-input" class="hidden">
+    </div>
+    <div class="card" style="padding:0;">
+      <table><thead><tr><th>Название</th><th>Тип</th><th>Модуль</th><th>Дата</th><th>Размер</th><th>Статус</th></tr></thead>
+      <tbody id="materials-tbody">${materialsRows()}</tbody></table>
+    </div>
+  `;
+  document.getElementById('upload-btn').addEventListener('click', ()=> document.getElementById('file-input').click());
+  document.getElementById('file-input').addEventListener('change', (e)=>{
+    const f = e.target.files[0];
+    if(!f) return;
+    DB.materials.unshift({name:f.name, type:(f.name.split('.').pop()||'').toUpperCase(), module:'—', date:new Date().toISOString().slice(0,10), size:(f.size/1024/1024).toFixed(1)+' МБ', status:'черновик'});
+    saveDB();
+    document.getElementById('materials-tbody').innerHTML = materialsRows();
+    showToast('Файл загружен (черновик)');
+  });
+}
+function materialsRows(){
+  return DB.materials.map(m=>`<tr><td>${m.name}</td><td>${m.type}</td><td>${m.module}</td><td>${m.date}</td><td>${m.size}</td>
+  <td><span class="pill ${m.status==='доступен'?'green':'yellow'}">${m.status}</span></td></tr>`).join('');
+}
+
+/* ===================== STAFF (manager only) ===================== */
+function renderStaff(c){
+  c.innerHTML = `
+    <h2 class="page-title">Персонал</h2>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+      <button class="btn-small" id="add-staff-btn">+ Добавить сотрудника</button>
+    </div>
+    <div class="card" style="padding:0;">
+      <table><thead><tr><th>Имя</th><th>Email</th><th>Клиника</th><th>Роль</th><th>Обучение</th><th>KPI</th><th>Аттестация</th><th>Статус</th></tr></thead>
+      <tbody id="staff-tbody">${staffRows()}</tbody></table>
+    </div>
+    <div id="add-staff-modal" class="hidden" style="position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;">
+      <div class="card" style="width:380px;background:var(--panel);">
+        <h3 style="margin-top:0;">Новый сотрудник</h3>
+        <div class="form-row"><label>Имя</label><input id="ns-name"></div>
+        <div class="form-row"><label>Email</label><input id="ns-email"></div>
+        <div class="form-row"><label>Клиника</label><select id="ns-clinic">${DB.clinics.map(cl=>`<option>${cl}</option>`).join('')}</select></div>
+        <div class="form-row"><label>Роль</label><select id="ns-role"><option value="admin">Администратор</option><option value="senior">Старший администратор</option></select></div>
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button class="btn-small" style="flex:1;background:#444b66;" id="ns-cancel">Отмена</button>
+          <button class="btn-small" style="flex:1;" id="ns-save">Добавить</button>
+        </div>
+      </div>
+    </div>
+  `;
+  const modal = document.getElementById('add-staff-modal');
+  document.getElementById('add-staff-btn').addEventListener('click', ()=> modal.classList.remove('hidden'));
+  document.getElementById('ns-cancel').addEventListener('click', ()=> modal.classList.add('hidden'));
+  document.getElementById('ns-save').addEventListener('click', ()=>{
+    const name = document.getElementById('ns-name').value.trim();
+    const email = document.getElementById('ns-email').value.trim();
+    if(!name || !email){ showToast('Заполните имя и email'); return; }
+    DB.staff.push({id:Date.now(), name, email, clinic:document.getElementById('ns-clinic').value,
+      role:document.getElementById('ns-role').value, progress:0, kpi:0, certStatus:'Назначена', status:'активна'});
+    saveDB();
+    document.getElementById('staff-tbody').innerHTML = staffRows();
+    modal.classList.add('hidden');
+    showToast('Сотрудник добавлен — старт с Модуля 1');
+  });
+}
+function staffRows(){
+  return DB.staff.filter(s=>s.role!=='manager').map(s=>`<tr>
+    <td>${s.name}</td><td>${s.email}</td><td>${s.clinic}</td>
+    <td>${s.role==='senior'?'Ст. админ':'Администратор'}</td>
+    <td>${s.progress}%</td><td>${s.kpi.toFixed(1)}</td>
+    <td><span class="pill ${s.certStatus.startsWith('Сдал')?'green':s.certStatus==='Назначена'?'blue':'red'}">${s.certStatus}</span></td>
+    <td><span class="pill ${s.status==='активна'?'green':'red'}">${s.status}</span></td>
+  </tr>`).join('');
+}
+
+/* ===================== ANALYTICS (manager only) ===================== */
+function renderAnalytics(c){
+  const avgKpi = (DB.staff.reduce((a,s)=>a+s.kpi,0)/DB.staff.length).toFixed(1);
+  c.innerHTML = `
+    <h2 class="page-title">Аналитика по сети</h2>
+    <div class="grid grid-4">
+      ${metricCard('Средний KPI по сети', avgKpi, 'ok', 'за '+periodLabel())}
+      ${metricCard('Выполнение плана звонков', '91%', 'ok', 'все клиники')}
+      ${metricCard('Средняя конверсия', '58%', 'warn', 'цель ≥ 60%')}
+      ${metricCard('Бонусный фонд', '72%', 'warn', 'от плана')}
+    </div>
+    <div class="section-title">По клиникам</div>
+    <div class="card" style="padding:0;">
+      <table><thead><tr><th>Клиника</th><th>Средний KPI</th><th>Тренд</th><th>Лучший сотрудник</th><th>Слабейший</th></tr></thead>
+      <tbody>
+        <tr><td>Клиника №1 — Алматы</td><td>8.8</td><td class="ok">↑</td><td>Дана Сулейменова</td><td>—</td></tr>
+        <tr><td>Клиника №2 — Астана</td><td>7.0</td><td class="warn">→</td><td>Гульнара Омарова</td><td>Нурлан Беков</td></tr>
+        <tr><td>Клиника №3 — Шымкент</td><td>5.4</td><td class="bad">↓</td><td>—</td><td>Ержан Қасымов</td></tr>
+      </tbody></table>
+    </div>
+    <div class="section-title">Статус обучения по сети</div>
+    <div class="grid grid-2" style="grid-template-columns:repeat(3,1fr);">
+      ${metricCard('Завершили все модули', `${DB.staff.filter(s=>s.progress===100).length}/${DB.staff.length}`,'ok','')}
+      ${metricCard('Прошли аттестацию', `${DB.certifications.filter(cr=>cr.status.startsWith('Сд')).length}/${DB.certifications.length}`,'ok','')}
+      ${metricCard('Средний балл теста', '8.2', 'ok', '')}
+    </div>
+  `;
+}
+
+/* ===================== TOAST ===================== */
+function showToast(text){
+  const t = document.createElement('div');
+  t.className='toast';
+  t.textContent = text;
+  document.body.appendChild(t);
+  setTimeout(()=> t.remove(), 2200);
+}
+</script>
+</body>
+</html>
